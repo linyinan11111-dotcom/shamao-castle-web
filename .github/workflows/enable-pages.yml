@@ -1,0 +1,32 @@
+name: Enable GitHub Pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  pages: write
+  contents: read
+
+jobs:
+  enable:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish from the main branch root
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          repo="${{ github.repository }}"
+          body='{"build_type":"legacy","source":{"branch":"main","path":"/"}}'
+          if gh api "repos/${repo}/pages" >/tmp/pages.json 2>/tmp/pages.err; then
+            echo "Pages already exists; updating source"
+            gh api --method PUT "repos/${repo}/pages" --input - <<<"$body" | tee /tmp/pages-result.json
+          else
+            echo "Creating Pages site"
+            cat /tmp/pages.err
+            gh api --method POST "repos/${repo}/pages" --input - <<<"$body" | tee /tmp/pages-result.json
+          fi
+          gh api "repos/${repo}/pages" --jq '{status:.status,html_url:.html_url,source:.source,public:.public}'
+          gh api --method PATCH "repos/${repo}" -f homepage="https://linyinan11111-dotcom.github.io/shamao-castle-web/" --jq '{homepage:.homepage}' || echo "homepage update skipped"
