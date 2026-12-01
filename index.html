@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>进攻啥帽城堡</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <style>
+    :root { color-scheme: dark; background: #172721; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #f8efd8; font: 16px system-ui, sans-serif; overscroll-behavior: none; }
+    main { position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden; }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: #172721; touch-action: none; outline: none; }
+    #loading { position: absolute; padding: 24px; width: min(360px, calc(100% - 32px)); text-align: center; }
+    h1 { margin: 0 0 14px; font-size: clamp(24px, 6vw, 36px); }
+    progress { width: 100%; accent-color: #65af94; }
+    #status { color: #c4d6cb; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <main>
+    <canvas id="game" aria-label="进攻啥帽城堡战场" tabindex="0"></canvas>
+    <section id="loading" aria-live="polite">
+      <h1>进攻啥帽城堡</h1>
+      <progress max="1" value="0" aria-label="加载进度"></progress>
+      <p id="status">正在加载战场</p>
+    </section>
+  </main>
+  <script>
+    const canvas = document.querySelector('#game');
+    const loading = document.querySelector('#loading');
+    const progress = document.querySelector('progress');
+    const status = document.querySelector('#status');
+    const build = 'Build';
+    const config = {
+      dataUrl: build + '/WebGL.data.unityweb',
+      frameworkUrl: build + '/WebGL.framework.js.unityweb',
+      codeUrl: build + '/WebGL.wasm.unityweb',
+      streamingAssetsUrl: 'StreamingAssets',
+      companyName: 'Shamao',
+      productName: '进攻啥帽城堡',
+      productVersion: '1.0',
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
+      autoSyncPersistentDataPath: true,
+    };
+
+    canvas.addEventListener('contextmenu', event => event.preventDefault());
+    canvas.addEventListener('pointerdown', () => canvas.focus({ preventScroll: true }));
+
+    function showError(error) {
+      console.error(error);
+      progress.hidden = true;
+      status.textContent = '战场加载失败。请确认浏览器支持 WebGL 2，再刷新页面。';
+    }
+
+    const loader = document.createElement('script');
+    loader.src = build + '/WebGL.loader.js';
+    loader.onerror = () => showError('Unity loader download failed');
+    loader.onload = () => {
+      createUnityInstance(canvas, config, value => {
+        progress.value = value;
+      }).then(instance => {
+        loading.hidden = true;
+        const syncVisibility = () => instance.SendMessage('Shamao Sandbox', 'VisibilityChanged', document.visibilityState);
+        document.addEventListener('visibilitychange', syncVisibility);
+        window.addEventListener('pagehide', () => instance.SendMessage('Shamao Sandbox', 'VisibilityChanged', 'hidden'));
+        syncVisibility();
+      }).catch(showError);
+    };
+    document.body.append(loader);
+  </script>
+</body>
+</html>
